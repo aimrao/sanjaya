@@ -8,7 +8,7 @@ build/
 *.egg-info/
 # Never commit user media, models, workdirs, or large binaries
 /work/
-/sakuga-work/
+/sanjaya-work/
 *.gguf
 *.ckpt
 *.mov
@@ -20,5 +20,5 @@ build/
 *.DNG
 *.cube
 *.osm.pbf
-sakuga.toml
-!sakuga.example.toml
+sanjaya.toml
+!sanjaya.example.toml

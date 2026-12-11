@@ -16,6 +16,8 @@ FUSHIMI = (34.9671, 135.7727)
 KYOTO_STATION = (34.9858, 135.7588)
 SHIBUYA = (35.6595, 139.7005)
 DOTONBORI = (34.6687, 135.5013)
+EIFFEL = (48.8584, 2.2945)
+SACRE_COEUR = (48.8867, 2.3431)
 
 
 def sh(*cmd: str | Path) -> None:
@@ -147,11 +149,34 @@ def make_media(root: Path) -> dict[str, Path]:
     m["bmd"] = video(bmd / "A001_C002.mov", "smptehdbars", 2.5, size="1280x720", creation=None, gps=None,
                      make=False)
     exif(m["bmd"], "-QuickTime:CreateDate=2025:04:07 11:00:00")  # UTC -> 20:00 JST
+    paris = root / "iPhone" / "Paris"
+    paris.mkdir(parents=True, exist_ok=True)
+    m["paris_photo"] = photo(paris / "IMG_0101.JPG", 21, "2025:04:12 09:00:00", "+02:00", EIFFEL)
+    m["paris_video"] = video(paris / "IMG_0102.MOV", "testsrc2", 2.0, creation="2025:04:12 09:10:00+02:00",
+                             gps=EIFFEL)
+    m["paris_photo2"] = photo(paris / "IMG_0103.JPG", 23, "2025:04:12 18:30:00", "+02:00", SACRE_COEUR,
+                              size=(1200, 1600))
     shot = root / "iPhone" / "Screenshot 2025-04-05.PNG"
     pattern_image(99, (1170, 2532)).save(shot)
     m["screenshot"] = shot
     m["screenrec"] = video(root / "iPhone" / "RPReplay_Final1712.mp4", "testsrc2", 1.0, size="886x1920",
                            make=False)
+    return m
+
+
+def make_event_media(root: Path) -> dict[str, Path]:
+    """A no-GPS, single-venue event (e.g. a wedding) across one evening, with phases."""
+    root.mkdir(parents=True, exist_ok=True)
+    m: dict[str, Path] = {}
+    times = ["16:00:00", "16:04:00", "16:09:00", "16:15:00",  # ceremony
+             "18:30:00", "18:36:00", "18:41:00",  # dinner (long gap)
+             "21:00:00", "21:05:00", "21:08:00"]  # dancing
+    for i, t in enumerate(times):
+        if i in (2, 6, 9):
+            m[f"v{i}"] = video(root / f"VID_{i:02d}.MOV", "testsrc2" if i != 6 else "smptebars", 2.0,
+                               creation=f"2025:06:14 {t}+02:00")
+        else:
+            m[f"p{i}"] = photo(root / f"IMG_{i:02d}.JPG", 40 + i, f"2025:06:14 {t}", "+02:00", None)
     return m
 
 
@@ -191,42 +216,58 @@ def click_track(path: Path, bpm: float = 120.0, bars: int = 24, sr: int = 44100,
     return {"beats": beats, "downbeats": beats[::4], "bpm": bpm, "drop_time": beats[drop_bar * 4]}
 
 
-GEONAMES_ROWS = [
-    # id, name, ascii, alt, lat, lon, fclass, fcode, cc, cc2, admin1, admin2, a3, a4, pop, elev, dem, tz, date
-    ("1", "Fushimi Inari-taisha", "Fushimi Inari-taisha", "", 34.9671, 135.7727, "S", "SHRN", "JP", "", "22", "", "", "", 0),
-    ("2", "Kyōto", "Kyoto", "", 35.0211, 135.7538, "P", "PPLA", "JP", "", "22", "", "", "", 1459640),
-    ("3", "Tōkyō", "Tokyo", "", 35.6895, 139.6917, "P", "PPLC", "JP", "", "40", "", "", "", 8336599),
-    ("4", "Shibuya", "Shibuya", "", 35.6618, 139.7041, "P", "PPLX", "JP", "", "40", "", "", "", 0),
-    ("5", "Ōsaka", "Osaka", "", 34.6937, 135.5023, "P", "PPLA", "JP", "", "32", "", "", "", 2592413),
-    ("6", "Dōtonbori", "Dotonbori", "", 34.6687, 135.5013, "P", "PPLX", "JP", "", "32", "", "", "", 0),
-    ("7", "Kyōto-fu", "Kyoto-fu", "", 35.25, 135.45, "A", "ADM1", "JP", "", "22", "", "", "", 2610353),
-    ("8", "Tōkyō-to", "Tokyo-to", "", 35.68, 139.75, "A", "ADM1", "JP", "", "40", "", "", "", 12691000),
-    ("9", "Ōsaka-fu", "Osaka-fu", "", 34.6, 135.5, "A", "ADM1", "JP", "", "32", "", "", "", 8800000),
-    ("10", "Inariyama", "Inariyama", "", 34.9667, 135.7833, "T", "MT", "JP", "", "22", "", "", "", 0),
-    ("11", "Kyōto Eki", "Kyoto Eki", "", 34.9858, 135.7588, "S", "STNR", "JP", "", "22", "", "", "", 0),
-]
-ALTNAMES = [
-    ("1", "en", "Fushimi Inari Taisha", "1"), ("1", "ja", "伏見稲荷大社", "1"),
-    ("2", "en", "Kyoto", "1"), ("3", "en", "Tokyo", "1"), ("5", "en", "Osaka", "1"),
-    ("7", "en", "Kyoto Prefecture", "1"), ("8", "en", "Tokyo", "1"), ("9", "en", "Osaka Prefecture", "1"),
-    ("11", "en", "Kyoto Station", "1"),
-]
+GEONAMES = {
+    # id, name, ascii, lat, lon, fclass, fcode, admin1, pop
+    "JP": [
+        ("1", "Fushimi Inari-taisha", "Fushimi Inari-taisha", 34.9671, 135.7727, "S", "SHRN", "22", 0),
+        ("2", "Kyōto", "Kyoto", 35.0211, 135.7538, "P", "PPLA", "22", 1459640),
+        ("3", "Tōkyō", "Tokyo", 35.6895, 139.6917, "P", "PPLC", "40", 8336599),
+        ("4", "Shibuya", "Shibuya", 35.6618, 139.7041, "P", "PPLX", "40", 0),
+        ("5", "Ōsaka", "Osaka", 34.6937, 135.5023, "P", "PPLA", "32", 2592413),
+        ("6", "Dōtonbori", "Dotonbori", 34.6687, 135.5013, "P", "PPLX", "32", 0),
+        ("7", "Kyōto-fu", "Kyoto-fu", 35.25, 135.45, "A", "ADM1", "22", 2610353),
+        ("8", "Tōkyō-to", "Tokyo-to", 35.68, 139.75, "A", "ADM1", "40", 12691000),
+        ("9", "Ōsaka-fu", "Osaka-fu", 34.6, 135.5, "A", "ADM1", "32", 8800000),
+        ("10", "Inariyama", "Inariyama", 34.9667, 135.7833, "T", "MT", "22", 0),
+        ("11", "Kyōto Eki", "Kyoto Eki", 34.9858, 135.7588, "S", "STNR", "22", 0),
+    ],
+    "FR": [
+        ("20", "Tour Eiffel", "Tour Eiffel", 48.85837, 2.29448, "S", "TOWR", "11", 0),
+        ("21", "Paris", "Paris", 48.85341, 2.3488, "P", "PPLC", "11", 2138551),
+        ("22", "Île-de-France", "Ile-de-France", 48.5, 2.5, "A", "ADM1", "11", 11000000),
+        ("23", "Montmartre", "Montmartre", 48.8867, 2.3431, "P", "PPLX", "11", 0),
+        ("24", "Basilique du Sacré-Cœur", "Basilique du Sacre-Coeur", 48.88680, 2.34310, "S", "CH", "11", 0),
+    ],
+}
+ALTNAMES = {
+    "JP": [("1", "en", "Fushimi Inari Taisha", "1"), ("1", "ja", "伏見稲荷大社", "1"), ("2", "en", "Kyoto", "1"),
+           ("3", "en", "Tokyo", "1"), ("5", "en", "Osaka", "1"), ("7", "en", "Kyoto Prefecture", "1"),
+           ("8", "en", "Tokyo", "1"), ("9", "en", "Osaka Prefecture", "1"), ("11", "en", "Kyoto Station", "1")],
+    "FR": [("20", "en", "Eiffel Tower", "1"), ("20", "fr", "Tour Eiffel", "1"), ("24", "en", "Sacré-Cœur", "1"),
+           ("24", "fr", "Basilique du Sacré-Cœur", "1")],
+}
+COUNTRY_INFO = """#ISO	ISO3	ISO-Numeric	fips	Country	Capital	Area(in sq km)	Population	Continent	tld	CurrencyCode	CurrencyName	Phone	Postal Code Format	Postal Code Regex	Languages	geonameid	neighbours	EquivalentFipsCode
+JP	JPN	392	JA	Japan	Tokyo	377835	126529100	AS	.jp	JPY	Yen	81	###-####	^\\d{7}$	ja	1861060
+FR	FRA	250	FR	France	Paris	547030	66987244	EU	.fr	EUR	Euro	33	#####	^(\\d{5})$	fr-FR,frp,br,co,ca,eu,oc	3017382	CH,DE,BE,LU,IT,AD,MC,ES
+"""
 
 
-def geonames_zips(places_dir: Path) -> None:
-    places_dir.mkdir(parents=True, exist_ok=True)
-    lines = []
-    for r in GEONAMES_ROWS:
-        cols = [r[0], r[1], r[2], r[3], str(r[4]), str(r[5]), r[6], r[7], r[8], r[9], r[10], r[11], r[12],
-                r[13], str(r[14]), "", "0", "Asia/Tokyo", "2024-01-01"]
-        lines.append("\t".join(cols))
-    with zipfile.ZipFile(places_dir / "geonames_country.zip", "w") as z:
-        z.writestr("JP.txt", "\n".join(lines) + "\n")
-        z.writestr("readme.txt", "test")
-    alt = ["\t".join([str(100 + i), gid, lang, name, pref, "", "", "", "", ""]) for i, (gid, lang, name, pref)
-           in enumerate(ALTNAMES)]
-    with zipfile.ZipFile(places_dir / "geonames_altnames.zip", "w") as z:
-        z.writestr("JP.txt", "\n".join(alt) + "\n")
+def geonames_tree(root: Path) -> Path:
+    """A miniature download.geonames.org/export/dump tree (served over HTTP in tests)."""
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "alternatenames").mkdir(exist_ok=True)
+    (root / "countryInfo.txt").write_text(COUNTRY_INFO, encoding="utf-8")
+    for cc, rows in GEONAMES.items():
+        lines = ["\t".join([r[0], r[1], r[2], "", str(r[3]), str(r[4]), r[5], r[6], cc, "", r[7], "", "", "",
+                             str(r[8]), "", "0", "", "2024-01-01"]) for r in rows]
+        with zipfile.ZipFile(root / f"{cc}.zip", "w") as z:
+            z.writestr(f"{cc}.txt", "\n".join(lines) + "\n")
+            z.writestr("readme.txt", "test")
+        alt = ["\t".join([str(100 + i), gid, lang, name, pref, "", "", "", "", ""])
+               for i, (gid, lang, name, pref) in enumerate(ALTNAMES[cc])]
+        with zipfile.ZipFile(root / "alternatenames" / f"{cc}.zip", "w") as z:
+            z.writestr(f"{cc}.txt", "\n".join(alt) + "\n")
+    return root
 
 
 def snapshot(root: Path) -> dict[str, tuple[str, int, int]]:

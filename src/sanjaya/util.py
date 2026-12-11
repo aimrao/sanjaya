@@ -26,12 +26,12 @@ from rich.progress import (
 )
 
 console = Console(stderr=True)
-log = logging.getLogger("sakuga")
+log = logging.getLogger("sanjaya")
 
 
 def setup_logging(logs_dir: Path | None, verbose: bool = False) -> None:
-    root = logging.getLogger("sakuga")
-    if getattr(root, "_sakuga_configured", False):
+    root = logging.getLogger("sanjaya")
+    if getattr(root, "_sanjaya_configured", False):
         return
     root.setLevel(logging.DEBUG)
     handler = RichHandler(console=console, show_path=False, rich_tracebacks=True, markup=False)
@@ -41,11 +41,11 @@ def setup_logging(logs_dir: Path | None, verbose: bool = False) -> None:
         logs_dir.mkdir(parents=True, exist_ok=True)
         import time
 
-        fh = logging.FileHandler(logs_dir / f"sakuga-{time.strftime('%Y%m%d')}.log", encoding="utf-8")
+        fh = logging.FileHandler(logs_dir / f"sanjaya-{time.strftime('%Y%m%d')}.log", encoding="utf-8")
         fh.setLevel(logging.DEBUG)
         fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
         root.addHandler(fh)
-    root._sakuga_configured = True  # type: ignore[attr-defined]
+    root._sanjaya_configured = True  # type: ignore[attr-defined]
 
 
 def progress() -> Progress:
@@ -136,7 +136,7 @@ def chunks(seq: Sequence, n: int) -> Iterator[Sequence]:
 
 
 @contextmanager
-def tempdir(prefix: str = "sakuga-", base: Path | None = None) -> Iterator[Path]:
+def tempdir(prefix: str = "sanjaya-", base: Path | None = None) -> Iterator[Path]:
     if base:
         base.mkdir(parents=True, exist_ok=True)
     d = Path(tempfile.mkdtemp(prefix=prefix, dir=base))

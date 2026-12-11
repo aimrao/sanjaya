@@ -29,7 +29,7 @@ from .imaging import (
     subject_x,
 )
 from .llm import LLMClient, user_message
-from .prompts import PHOTO_USER, TAG_PROMPT_VERSION, TAG_SYSTEM, VIDEO_USER
+from .prompts import AESTHETIC_RUBRIC, PHOTO_USER, TAG_PROMPT_VERSION, TAG_SYSTEM, VIDEO_USER
 from .schemas import MediaTags
 from .util import ToolError, log, progress, run
 
@@ -389,18 +389,22 @@ def tag_context(asset: dict, place_hint: str | None = None) -> str:
         parts.append(f"GPS {asset['lat']:.4f},{asset['lon']:.4f}" + (f" near {place_hint}" if place_hint else ""))
     if asset.get("is_slomo"):
         parts.append(f"slow-motion capture at {asset.get('capture_fps') or 0:.0f} fps")
-    return "; ".join(parts) or "trip to Japan"
+    return "; ".join(parts) or "no capture metadata"
 
 
 def tag_assets(cfg: Config, cat: Catalog, client: LLMClient, *, retag: bool = False, only: str | None = None,
                limit: int | None = None) -> tuple[int, int]:
     mc = cfg.llm.tagger
     try:
-        from .places import PlaceIndex
+        from .places import PlaceIndex, ensure_places
 
-        pidx = PlaceIndex.open(cfg)
-    except Exception:  # noqa: BLE001
+        pidx = PlaceIndex.open(cfg) if ensure_places(cfg, cat) else None
+    except Exception as e:
+        log.info("no place hints for tagging: %s", e)
         pidx = None
+    c = cfg.collection
+    collection = f"a {c.kind}" + (f' called "{c.title}"' if c.title else "") + (f" ({c.destination})" if c.destination else "")
+    system = TAG_SYSTEM.format(collection=collection, rubric=AESTHETIC_RUBRIC)
     items = []
     for a in cat.usable_assets():
         if only and a["media"] != only.rstrip("s"):
@@ -434,7 +438,7 @@ def tag_assets(cfg: Config, cat: Catalog, client: LLMClient, *, retag: bool = Fa
         else:
             slomo = f", captured at {a.get('capture_fps') or 0:.0f} fps (slow motion)" if a.get("is_slomo") else ""
             text = VIDEO_USER.format(n=item["n"], start=item["start"], end=item["end"], slomo=slomo, context=ctx)
-        msgs = [{"role": "system", "content": TAG_SYSTEM}, user_message(text, [item["image"]], mc.max_image_px)]
+        msgs = [{"role": "system", "content": system}, user_message(text, [item["image"]], mc.max_image_px)]
 
         def post(tags: MediaTags) -> MediaTags:
             if item["shot"] < 0:

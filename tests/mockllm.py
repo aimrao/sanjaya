@@ -1,7 +1,7 @@
 """A mock llama.cpp router (OpenAI-compatible) for tests.
 
 Dispatches on ``response_format.json_schema.name`` and returns schema-valid JSON. Planner/critique
-responses read the JSON blocks that sakuga embeds in its prompts (<grid>, <candidates>, <events>).
+responses read the JSON blocks that sanjaya embeds in its prompts (<grid>, <candidates>, <events>).
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-SCENES = ["temple_shrine", "street", "food", "nightlife", "nature", "garden", "transport", "skyline"]
+SCENES = ["religious_site", "street", "food", "nightlife", "nature", "garden_park", "transport", "skyline"]
 TIMES = ["dawn", "morning", "midday", "golden_hour", "night"]
 
 
@@ -80,7 +80,7 @@ class MockLLM:
         best = (float(m.group(1)) + float(m.group(2))) / 2 if m else 0.0
         ov = 5 + h % 5
         return {
-            "caption": f"A scene number {h % 97} in Japan", "subjects": ["torii gates", "lanterns"][: 1 + h % 2],
+            "caption": f"A scene number {h % 97}", "subjects": ["torii gates", "lanterns"][: 1 + h % 2],
             "scene_type": SCENES[h % len(SCENES)], "place_guess": "Kyoto street", "time_of_day": TIMES[h % len(TIMES)],
             "mood": ["serene", "neon"][: 1 + h % 2],
             "aesthetic": {"composition": ov, "light": ov, "subject": ov, "technical": ov, "overall": ov},
@@ -90,7 +90,7 @@ class MockLLM:
 
     def h_DayNames(self, text, imgs, body):
         events = _block(text, "events") or []
-        return {"day_title": "Kyoto / Fushimi Inari at dawn",
+        return {"day_title": "Mock day title",
                 "events": [{"id": e["id"], "title": f"Event {i + 1} {e.get('place') or ''}".strip()[:60]}
                            for i, e in enumerate(events)]}
 
@@ -98,9 +98,9 @@ class MockLLM:
         n = int(re.search(r"Propose (\d+)", text).group(1)) if re.search(r"Propose (\d+)", text) else 2
         return {"concepts": [{
             "title": f"Concept {i + 1}", "theme": "Neon nights and quiet temples", "keywords": ["temple", "neon"],
-            "scene_types": ["temple_shrine", "nightlife"], "mood": ["dreamy"], "energy": "high",
-            "hook_text": "Japan hits different", "music_vibe": "upbeat city pop",
-            "song_ideas": ["Plastic Love - Mariya Takeuchi"]} for i in range(n)]}
+            "scene_types": ["religious_site", "nightlife"], "mood": ["dreamy"], "energy": "high",
+            "hook_text": "This place hits different", "music_vibe": "upbeat city pop",
+            "song_ideas": ["Some timeless song - Some artist"], "label_places": True} for i in range(n)]}
 
     def h_EDLPlan(self, text, imgs, body):
         with self.lock:
@@ -127,7 +127,7 @@ class MockLLM:
             slots.append({"slot": s["i"], "clip": c["id"], "in_s": in_s, "speed": speed,
                           "motion": "zoom_in" if c["kind"] == "photo" else "none",
                           "transition_in": "cut", "label": ""})
-        return {"title": "Mock reel", "hook_text": "Japan in 20 seconds", "hero_slot": grid["drop_slot"],
+        return {"title": "Mock reel", "hook_text": "Twenty seconds of magic", "hero_slot": grid["drop_slot"],
                 "slots": slots, "rationale": "mock"}
 
     def h_Critique(self, text, imgs, body):
@@ -142,9 +142,9 @@ class MockLLM:
                 "verdict": "revise" if n == 1 else "ship"}
 
     def h_InstagramCaption(self, text, imgs, body):
-        return {"caption": "Dawn at Fushimi Inari, neon at night.\nWhich city is your favourite?",
-                "hashtags": ["#japan", "#japantravel", "#kyoto", "#tokyo", "#fushimiinari", "#travelreels"],
-                "location_tag": "Fushimi Inari Taisha", "alt_text": "A fast-cut reel of Kyoto shrines and Tokyo streets."}
+        return {"caption": "Mock caption line one.\nWhich moment is your favourite?",
+                "hashtags": ["#travel", "#reels", "#memories", "#citytrip", "#weekend", "#travelreels"],
+                "location_tag": "Somewhere", "alt_text": "A fast-cut reel of the collection."}
 
     # ------------------------------------------------------------------ server
     def start(self) -> str:

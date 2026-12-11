@@ -6,9 +6,9 @@ from datetime import UTC, datetime
 from conftest import make_config
 from fixtures import snapshot
 
-from sakuga.catalog import Catalog
-from sakuga.ingest import _pair_live_photos, ingest
-from sakuga.media import RawTime, parse_dt
+from sanjaya.catalog import Catalog
+from sanjaya.ingest import _pair_live_photos, ingest
+from sanjaya.media import RawTime, parse_dt
 
 
 def _by_name(cat: Catalog) -> dict[str, dict]:
@@ -20,7 +20,7 @@ def test_ingest_metadata_timezones_gps_and_pairs(tmp_path, media_root):
     cfg = make_config(tmp_path, [media_root])
     cat = Catalog(cfg.catalog_path)
     rep = ingest(cfg, cat)
-    assert rep.scanned == 17 and not rep.errors
+    assert rep.scanned == 20 and not rep.errors
     a = _by_name(cat)
 
     # explicit EXIF offset
@@ -57,7 +57,20 @@ def test_ingest_metadata_timezones_gps_and_pairs(tmp_path, media_root):
     assert a["RPReplay_Final1712.mp4"]["kind"] == "screen_recording"
     usable = {x["path"].rsplit("/", 1)[-1] for x in cat.usable_assets()}
     assert "Screenshot 2025-04-05.PNG" not in usable and "IMG_0004.MOV" not in usable
+    # a second country with its own offset
+    paris = a["IMG_0101.JPG"]
+    assert paris["tz_offset_min"] == 120 and paris["time_utc"] == "2025-04-12T07:00:00+00:00"
     assert snapshot(media_root) == before
+
+
+def test_ingest_event_without_gps(tmp_path, event_root):
+    cfg = make_config(tmp_path, [event_root])
+    cat = Catalog(cfg.catalog_path)
+    rep = ingest(cfg, cat)
+    assert rep.scanned == 10 and not rep.errors
+    assets = cat.assets()
+    assert all(a["lat"] is None for a in assets)
+    assert {a["tz_offset_min"] for a in assets} == {120}
 
 
 def test_ingest_is_incremental(tmp_path, media_root):
@@ -65,9 +78,9 @@ def test_ingest_is_incremental(tmp_path, media_root):
     cat = Catalog(cfg.catalog_path)
     first = ingest(cfg, cat)
     second = ingest(cfg, cat)
-    assert first.hashed == 17 and first.new_assets == 17
+    assert first.hashed == 20 and first.new_assets == 20
     assert second.hashed == 0 and second.new_assets == 0
-    assert len(cat.assets()) == 17
+    assert len(cat.assets()) == 20
 
 
 def test_content_identifier_pairing():

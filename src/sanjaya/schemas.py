@@ -10,10 +10,11 @@ Short = Annotated[str, StringConstraints(max_length=40)]
 Word = Annotated[str, StringConstraints(max_length=32)]
 
 SceneType = Literal[
-    "temple_shrine", "castle_palace", "street", "alley", "market", "food", "cafe_bar", "nightlife",
-    "skyline", "interior", "transport", "station", "nature", "mountain", "forest_bamboo", "garden",
-    "park", "water_coast", "snow", "cherry_blossom", "autumn_leaves", "people_portrait", "crowd",
-    "shopping", "art_museum", "festival", "animals", "onsen_ryokan", "other",
+    "landmark", "religious_site", "architecture", "street", "market", "shopping", "food", "drinks",
+    "nightlife", "skyline", "interior", "transport", "nature", "mountain", "forest", "garden_park",
+    "water_coast", "beach", "snow", "seasonal_flora", "wildlife_animals", "people_portrait", "group",
+    "crowd", "ceremony", "performance_stage", "party_dancing", "sports_action", "art_museum", "festival",
+    "detail_closeup", "other",
 ]
 TimeOfDay = Literal["dawn", "morning", "midday", "afternoon", "golden_hour", "blue_hour", "night", "unknown"]
 CameraMotion = Literal["static", "pan", "tilt", "tracking", "walking", "handheld_shaky", "zoom", "vehicle", "photo"]
@@ -66,6 +67,7 @@ class ReelConcept(BaseModel):
     hook_text: str = Field(max_length=42)
     music_vibe: str = Field(max_length=120)
     song_ideas: list[Annotated[str, StringConstraints(max_length=80)]] = Field(max_length=5)
+    label_places: bool = Field(description="show place labels (useful for trips, rarely for single-venue events)")
 
 
 class ConceptList(BaseModel):

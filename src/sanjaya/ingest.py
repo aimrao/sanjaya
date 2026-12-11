@@ -90,8 +90,8 @@ def ingest(cfg: Config, cat: Catalog, sources: list[Path] | None = None) -> Inge
     rep = IngestReport()
     sources = [Path(s) for s in (sources or cfg.sources)]
     if not sources:
-        raise ValueError("no sources given (pass paths or set `sources` in sakuga.toml)")
-    files = scan(sources, cfg.ingest.exclude_globs, [cfg.workdir, cfg.organize.library])
+        raise ValueError("no sources given (pass paths or set `sources` in sanjaya.toml)")
+    files = scan(sources, cfg.ingest.exclude_globs, [cfg.workdir, cfg.library])
     rep.scanned = len(files)
     log.info("scanned %d media files", len(files))
 
@@ -246,6 +246,20 @@ def tz_for(lat: float, lon: float) -> str | None:
         return None
 
 
+def system_zone_name() -> str | None:
+    """IANA name of the machine's zone (TZ env or /etc/localtime symlink)."""
+    tz = os.environ.get("TZ")
+    if tz and "/" in tz:
+        return tz.lstrip(":")
+    try:
+        target = os.path.realpath("/etc/localtime")
+        if "zoneinfo/" in target:
+            return target.split("zoneinfo/", 1)[1]
+    except OSError:
+        pass
+    return None
+
+
 def resolve_all(cfg: Config, cat: Catalog) -> None:
     rows = cat.query("SELECT hash, path, media, kind, duration, content_id, meta_json FROM assets")
     present = {r["hash"] for r in cat.query("SELECT DISTINCT hash FROM files WHERE missing=0")}
@@ -262,7 +276,8 @@ def resolve_all(cfg: Config, cat: Catalog) -> None:
             "utc": None, "local": None, "offset": None, "tz_name": None, "tz_source": None,
             "present": r["hash"] in present,
         })
-    default_zone = ZoneInfo(cfg.ingest.default_timezone)
+    default_name = cfg.ingest.default_timezone or system_zone_name()
+    default_zone = ZoneInfo(default_name) if default_name else datetime.now().astimezone().tzinfo
 
     # Pass A: anything resolvable on its own
     pending = []
@@ -297,7 +312,7 @@ def resolve_all(cfg: Config, cat: Catalog) -> None:
             zone = ZoneInfo(neighbor["tz_name"]) if neighbor["tz_name"] else timezone(neighbor["offset"])
             src, zone_name = "neighbor", neighbor["tz_name"]
         else:
-            zone, src, zone_name = default_zone, "default", cfg.ingest.default_timezone
+            zone, src, zone_name = default_zone, "default", default_name
         if rt.utc is not None:
             _set_time(it, rt.utc, rt.utc.astimezone(zone).utcoffset(), zone_name, src if rt.source != "file_mtime" else "file_mtime")
         elif rt.naive is not None:

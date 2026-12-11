@@ -89,7 +89,7 @@ def _log_lut(kind: str, cfg: ColorCfg, cache_dir: Path | None) -> Path | None:
     if lut is not None and Path(lut).exists():
         return Path(lut)
     if lut is not None:
-        log.warning("%s LUT %s not found; using sakuga's approximate transform", kind, lut)
+        log.warning("%s LUT %s not found; using sanjaya's approximate transform", kind, lut)
     elif kind == "apple_log2":
         log.warning("Apple Log 2 footage without `color.apple_log2_lut`: approximating as Apple Log (BT.2020)")
     return approx_apple_log_lut(cache_dir)
@@ -204,8 +204,8 @@ def _bt709_oetf(lin: np.ndarray) -> np.ndarray:
 
 
 def approx_apple_log_lut(cache_dir: Path | None, size: int = 33) -> Path:
-    cache_dir = Path(cache_dir or Path.home() / ".cache" / "sakuga")
-    path = cache_dir / "luts" / f"sakuga_approx_applelog_to_rec709_{size}.cube"
+    cache_dir = Path(cache_dir or Path.home() / ".cache" / "sanjaya")
+    path = cache_dir / "luts" / f"sanjaya_approx_applelog_to_rec709_{size}.cube"
     if path.exists():
         return path
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -219,7 +219,7 @@ def approx_apple_log_lut(cache_dir: Path | None, size: int = 33) -> Path:
     mapped = _filmic(lum)
     out = lin709 * (mapped / lum)[:, None]
     out = _bt709_oetf(out)
-    lines = ["TITLE \"sakuga approximate Apple Log to Rec.709 (not Apple's official LUT)\"",
+    lines = ["TITLE \"sanjaya approximate Apple Log to Rec.709 (not Apple's official LUT)\"",
              f"LUT_3D_SIZE {size}", "DOMAIN_MIN 0.0 0.0 0.0", "DOMAIN_MAX 1.0 1.0 1.0"]
     lines += [f"{v[0]:.6f} {v[1]:.6f} {v[2]:.6f}" for v in out]
     path.write_text("\n".join(lines) + "\n")
