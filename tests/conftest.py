@@ -10,7 +10,6 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from fixtures import geonames_tree, make_event_media, make_media  # noqa: E402
 from mockllm import MockLLM  # noqa: E402
-
 from sanjaya.config import Config  # noqa: E402
 
 REQUIRED_TOOLS = ("ffmpeg", "ffprobe", "exiftool")
@@ -85,7 +84,7 @@ def make_config(tmp: Path, sources: list[Path], llm_url: str | None = None, geon
                    "auto_download": bool(geonames_url)},
         "analyze": {"workers": 2, "proxy_short_side": 240, "contact_frames": 4},
         "ingest": {"workers": 4},
-        "reel": {"width": 270, "height": 480, "fps": 30, "duration_s": 6.0, "crf": 26, "preset": "ultrafast",
+        "reel": {"width": 270, "height": 480, "fps": 30, "duration_s": 6.0, "crf": 26, "preset": "veryfast",
                  "render_workers": 2},
         "music": {"beat_backend": "dsp"},
         "llm": {"base_url": llm_url or "http://127.0.0.1:9/v1", "max_retries": 2, "timeout_s": 30},

@@ -7,9 +7,9 @@ import subprocess
 from pathlib import Path
 
 import pytest
+
 from conftest import make_config
 from fixtures import snapshot
-
 from sanjaya import organize as org
 from sanjaya.analyze import analyze
 from sanjaya.catalog import Catalog
@@ -37,7 +37,7 @@ def test_organize_trip_hardlinks_xmp_idempotent(tmp_path, media_root, mock_llm, 
     lib = cfg.library
 
     rep, events = org.organize(cfg, cat, dry_run=True)
-    assert rep.created > 0 and not lib.exists() or not _links(lib)
+    assert rep.created > 0 and not _links(lib) if lib.exists() else rep.created > 0
     assert snapshot(media_root) == before
 
     rep, events = org.organize(cfg, cat)

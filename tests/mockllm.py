@@ -117,17 +117,24 @@ class MockLLM:
                                "transition_in": "cut", "label": ""}]}
         slots = []
         pool = list(cands)
+        used_groups = set()
         for s in grid["slots"]:
-            c = pool.pop(0)
+            fit = [c for c in pool if c["group"] not in used_groups
+                   and (c["kind"] == "photo" or c["window"][1] - c["window"][0] >= s["dur"])]
+            c = fit[0] if fit else pool[0]
+            pool.remove(c)
+            used_groups.add(c["group"])
             if c["kind"] == "video":
                 speed = 1.0
                 in_s = c["window"][0]
             else:
                 speed, in_s = 1.0, 0.0
+            trans = "crossfade" if s["section"] == "outro" and slots and grid["slots"][s["i"] - 1]["section"] != "outro" \
+                else ("flash" if s["i"] == grid["drop_slot"] and s["i"] > 0 else "cut")
             slots.append({"slot": s["i"], "clip": c["id"], "in_s": in_s, "speed": speed,
                           "motion": "zoom_in" if c["kind"] == "photo" else "none",
-                          "transition_in": "cut", "label": ""})
-        return {"title": "Mock reel", "hook_text": "Twenty seconds of magic", "hero_slot": grid["drop_slot"],
+                          "transition_in": trans, "label": c.get("place", "")[:20] if s["i"] == 2 else ""})
+        return {"title": "Mock reel", "hook_text": "Twenty seconds of magic", "hero_slot": grid["drop_slot"] or 0,
                 "slots": slots, "rationale": "mock"}
 
     def h_Critique(self, text, imgs, body):

@@ -4,9 +4,9 @@ import json
 
 import httpx
 import pytest
+
 from conftest import make_config
 from fixtures import snapshot
-
 from sanjaya import places
 from sanjaya.analyze import analyze
 from sanjaya.catalog import Catalog
