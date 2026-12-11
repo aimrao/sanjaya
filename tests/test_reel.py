@@ -89,6 +89,25 @@ def test_director_repair_loop_then_success(tmp_path, mock_llm):
     assert "Party" in repair["messages"][0]["content"]
 
 
+def test_place_labels_can_be_switched_off(tmp_path):
+    cfg = make_config(tmp_path, [tmp_path])
+    ctx = CollectionContext(kind="trip", title="T", language="en", tone="warm")
+    concept = CONCEPT.model_copy(update={"label_places": True})
+    grid = _grid([45, 30, 15, 15, 30, 45])
+
+    def cands():
+        out = _cands()
+        for i, c in enumerate(out):
+            c.city = f"City {i}"
+        return out
+
+    plan, _, source = plan_edit(cfg, ctx, concept, grid, cands(), None)
+    assert source == "heuristic" and any(s.label for s in plan.slots)
+    cfg.reel.place_labels = False
+    plan, _, _ = plan_edit(cfg, ctx, concept, grid, cands(), None)
+    assert not any(s.label for s in plan.slots)
+
+
 def test_kenburns_is_smooth_and_subpixel():
     rects = kenburns_rects(4000, 3000, 1080, 1920, "zoom_in", 0.7, 90)
     w = rects[:, 2]

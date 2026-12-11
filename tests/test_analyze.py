@@ -91,6 +91,19 @@ def test_places_detect_download_and_lookup(tmp_path, media_root, geonames_server
     assert o.city == "Osaka" and o.prefecture == "Osaka" and o.neighborhood == "Dōtonbori"
 
 
+def test_cities500_layer_added_to_existing_index(tmp_path, media_root, geonames_server):
+    cfg = make_config(tmp_path, [media_root], geonames_url=geonames_server.url)
+    cat = Catalog(cfg.catalog_path)
+    ingest(cfg, cat)
+    places.ensure_places(cfg, cat)
+    assert not (places.gn_dir(cfg) / "cities500.zip").exists()
+    cfg.places.cities500 = True  # enabled later: fetched even though no country dump is missing
+    places.ensure_places(cfg, cat)
+    assert "cities500" in places.built_sources(cfg)
+    g = places.PlaceIndex.open(cfg).lookup(49.0758, 1.5339)
+    assert g.city == "Giverny" and g.country == "France"
+
+
 def test_osm_geojsonseq_parser():
     lines = [
         "\x1e" + json.dumps({"type": "Feature", "id": "w1", "geometry": {"type": "Polygon", "coordinates": [[[135.0, 35.0], [135.002, 35.0], [135.002, 35.002], [135.0, 35.002]]]},

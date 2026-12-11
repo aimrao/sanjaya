@@ -267,6 +267,10 @@ def geonames_tree(root: Path) -> Path:
                for i, (gid, lang, name, pref) in enumerate(ALTNAMES[cc])]
         with zipfile.ZipFile(root / "alternatenames" / f"{cc}.zip", "w") as z:
             z.writestr(f"{cc}.txt", "\n".join(alt) + "\n")
+    town = ["30", "Giverny", "Giverny", "", "49.0758", "1.5339", "P", "PPL", "FR", "", "28", "", "", "", "500", "",
+            "0", "", "2024-01-01"]
+    with zipfile.ZipFile(root / "cities500.zip", "w") as z:
+        z.writestr("cities500.txt", "\t".join(town) + "\n")
     return root
 
 

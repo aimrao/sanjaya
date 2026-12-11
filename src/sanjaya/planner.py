@@ -261,6 +261,8 @@ def grid_brief(grid: dict) -> dict:
 def plan_edit(cfg: Config, ctx: CollectionContext, concept: ReelConcept, grid: dict, cands: list[Candidate],
               client: LLMClient | None, feedback: str | None = None) -> tuple[EDLPlan, Validation, str]:
     """Returns (plan, validation, source) where source is 'director' or 'heuristic'."""
+    if not cfg.reel.place_labels and concept.label_places:
+        concept = concept.model_copy(update={"label_places": False})
     cmap = {c.id: c for c in cands}
     if client is not None:
         mc = cfg.llm.director

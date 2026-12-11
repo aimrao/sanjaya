@@ -432,6 +432,8 @@ def ensure_places(cfg: Config, cat, download_missing: bool | None = None) -> lis
         download(cfg, missing)
     elif missing:
         log.warning("no GeoNames data for %s; run `sanjaya places download`", ", ".join(missing))
+    if allow and cfg.places.cities500 and not (d / "cities500.zip").exists():
+        download(cfg, [])
     present = [cc for cc in countries if (d / f"{cc}.zip").exists()]
     if present:
         build(cfg, present)
