@@ -188,7 +188,7 @@ help (the director decides per concept).
 
 ## Reels
 
-- **Music**: bring your own files (`--music`, or `music.library` ranked per concept with CLAP when installed —
+- **Music**: bring your own files (`--music`, or `music.library` ranked per concept with CLAP (`laion/larger_clap_music_and_speech`; the music-only checkpoint ships untrained projection heads) when installed —
   distinct tracks per reel preferred). Beat This (CPU) gives beats and downbeats; energy and novelty find the
   drop. The start window is snapped to a downbeat with the drop at ~40 %; the cut grid follows the sections
   (intro/build/drop/outro). Without a track, a virtual 120 BPM grid is used and the director suggests songs

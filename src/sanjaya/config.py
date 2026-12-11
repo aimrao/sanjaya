@@ -226,7 +226,8 @@ class MusicCfg(BaseModel):
     beat_backend: Literal["auto", "beat_this", "dsp"] = "auto"
     beat_checkpoint: str = "final0"
     library: Path | None = None
-    clap_model: str = "laion/larger_clap_music"
+    # laion/larger_clap_music ships untrained projection heads (near-zero similarities); use this one.
+    clap_model: str = "laion/larger_clap_music_and_speech"
     analysis_cache: bool = True
 
     @field_validator("library", mode="before")
