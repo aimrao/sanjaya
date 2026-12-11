@@ -87,8 +87,9 @@ with `--models-max 1`, and `ai-stop` stops it. sanjaya only uses the HTTP API:
 
 All calls use grammar-constrained JSON (`response_format: json_schema`) validated with pydantic, retries with
 backoff, and `chat_template_kwargs.enable_thinking`. The router swaps models automatically when a request names
-another model; sanjaya batches work per model to avoid thrashing and (optionally) calls `POST /models/unload`
-before Vulkan/VAAPI-heavy rendering. Base URL, API key, model ids and concurrency are configurable.
+another model; each sanjaya step uses one model (`analyze` the tagger, everything after it the director), so
+a command triggers at most one swap. Before Vulkan/VAAPI-heavy rendering sanjaya (optionally) calls
+`POST /models/unload` to free VRAM. Base URL, API key, model ids and concurrency are configurable.
 `sanjaya doctor` checks reachability, that both ids exist with image input, and runs a vision smoke test per model.
 
 ## Collections and configuration
@@ -106,7 +107,8 @@ export SANJAYA_COLLECTION=japan-2025      # or pass -c japan-2025 to every comma
 ```
 
 Collections live under `~/sanjaya/collections/<name>` (`SANJAYA_HOME` to move them); the default library is
-`~/Pictures/sanjaya/<name>`. The `[collection]` section (title, kind, destination, people, tone, language,
+`~/Pictures/sanjaya/<name>`. Without `-c`/`SANJAYA_COLLECTION`, sanjaya uses `./sanjaya.toml` if present,
+otherwise a collection called `default`. The `[collection]` section (title, kind, destination, people, tone, language,
 notes, seed hashtags) is injected into every director prompt together with what the data shows (countries,
 cities, landmarks, dates). Hook text, captions and hashtags are written in the collection language.
 
@@ -127,6 +129,25 @@ sanjaya reel resolve latest --transcode dnxhr
 export. Each step is also a separate command working on a reel or run directory (default: the latest run).
 `--theme "night markets" --theme "quiet temples"` fixes the concepts; otherwise the director proposes them from
 the footage statistics. No clip (or near-duplicate group) is reused across the reels of a run.
+
+Reels land in `~/sanjaya/collections/<name>/reels/<YYYYmmdd-HHMMSS>/<NN-title>/`. Without a running
+llama-server, `sanjaya analyze --no-tag`, `sanjaya organize --no-llm` and `sanjaya reel make --no-llm` still work
+(heuristic chapter names, concepts and edit plans, simple captions); tags and director output make the results
+much better.
+
+| Command | What it does |
+|---|---|
+| `sanjaya init NAME` / `sanjaya collections` | create / list collections |
+| `sanjaya doctor` | check tools, codecs, GPU paths, fonts, places data, models (`--no-llm`, `--no-smoke`) |
+| `sanjaya ingest` | scan sources, hash, read metadata, resolve time zones/GPS/Live Photos |
+| `sanjaya analyze` | quality metrics, shots, motion, duplicates, vision tags (`--retag`, `--only photos`) |
+| `sanjaya organize` | chapters, names and the linked library (`--dry-run`, `--link-mode`) |
+| `sanjaya places detect` / `sanjaya places download` / `sanjaya places osm FILE` | offline place data |
+| `sanjaya reel plan` / `sanjaya reel render` / `sanjaya reel critique` | the reel steps one by one |
+| `sanjaya reel make` | all reel steps plus captions and the Resolve export |
+| `sanjaya reel resolve` | (re)export the Resolve timeline (`--transcode`, `--path-map`) |
+| `sanjaya caption` | (re)write `caption.json` and `instagram.txt` |
+| `sanjaya status` | catalog statistics |
 
 ### What gets ingested
 
@@ -184,7 +205,7 @@ the machine. Data is cached once for all collections in `~/.local/share/sanjaya/
 Weddings, concerts, birthdays: chapters come from time gaps, and inside a long sequence from changes in what
 the tags/visuals show (e.g. ceremony → dinner → dancing). Day chapters are automatic for multi-day trips and
 off for events (`organize.day_chapters = "on"|"off"|"auto"`). Place labels in reels are only used when they
-help (the director decides per concept).
+help (the director decides per concept; `reel.place_labels = false` turns them off).
 
 ## Reels
 
@@ -206,8 +227,9 @@ help (the director decides per concept).
 - **Master**: 1080×1920, 30 fps CFR (`--fps 60` optional), H.264 High yuv420p tagged BT.709, x264 CRF 17 slow,
   AAC 48 kHz, `+faststart`, music at −14 LUFS / −1 dBTP with short fades. `--encoder vaapi` uses
   `h264_vaapi`/`hevc_vaapi` on `/dev/dri/renderD128` for fast previews.
-- **Outputs** per reel: `reel.mp4`, `reel_nomusic.mp4`, `cover.jpg`, `instagram.txt`, `edl.json`, `beats.json`,
-  `timeline.json`, `qc.json`, `critique.json`, `caption.json`, `contact_*.jpg`, `resolve/`.
+- **Outputs** per reel: `reel.mp4`, `reel_nomusic.mp4`, `cover.jpg`, `instagram.txt`, `caption.json`,
+  `plan.json` (concept, music window, cut grid, candidates, EDL), `timeline.json`, `edl.json`, `beats.json`,
+  `qc.json`, `loudness.json`, `resolve/`, and after a critique `critique.json` plus `contact_*.jpg`.
 
 ### Apple Log LUT
 
@@ -223,8 +245,8 @@ copyrighted audio. Instead:
 
 1. Pick the trending sound in Instagram and get the same song as a file you own/licensed.
 2. `sanjaya reel make -m song.m4a`. `instagram.txt` says e.g. **"Set Instagram audio start to 00:42"**:
-   with `reel.ig_start_quantum_s = 1` the audio start lands on a whole second, and the first cut sits on the
-   first downbeat after it.
+   with `reel.ig_start_quantum_s = 1` the audio start lands on a whole second; the song's first downbeat
+   follows within that second and every cut after the hook lands on a beat.
 3. Upload `reel_nomusic.mp4`, add the sound in the Audio tool, and set its start to that time. Instagram's
    version can differ from your file (edit, intro length), so check the first cut. `reel.mp4` (music baked in) is
    always frame-exact.
@@ -270,13 +292,30 @@ coordinates, captions or prompts are sent anywhere except your own llama-server.
 ## Development
 
 ```bash
-uv sync && uv run ruff check src tests && uv run pytest            # full suite
+uv sync && uv run ruff check src tests && uv run pytest            # full suite (about a minute)
 uv run pytest -m "not slow"                                         # skip end-to-end renders
-uv run pytest -m network                                            # Beat This checkpoint test (downloads)
+uv run pytest -m "not network"                                      # fully offline (no checkpoint downloads)
 ```
+
+The full suite includes `network` tests that download the Beat This checkpoint once (and CLAP weights when
+`--extra clap` is installed); they skip themselves when offline.
 
 Tests build synthetic media with ffmpeg/Pillow/exiftool (JPEG/HEIC/MOV with fake EXIF/GPS in two countries,
 an HLG clip, a 120 fps clip, Live Photo pairs, screenshots, a no-GPS event, a click track with a known BPM and
 drop), mock the llama.cpp router (OpenAI API + `/models` endpoints) and a GeoNames mirror, render reels end to end
 at low resolution with libx264 and assert originals are unchanged. Only VAAPI/libplacebo paths need the Fedora
 GPU and are skipped elsewhere. No user media, models or large binaries are committed.
+
+## Contributing / for AI agents
+
+Coding agents (Claude Code, Codex, GitHub Copilot, Cursor, Gemini CLI, ...) should start with
+[`AGENTS.md`](AGENTS.md) and the project skill [`skills/sanjaya-dev/SKILL.md`](skills/sanjaya-dev/SKILL.md):
+architecture, the non-negotiable invariants (originals untouched, sidecars only, frame-exact cuts, nothing
+hard-coded to one country or language, schema-validated and cached LLM calls, limited network use), how to
+debug a bad reel, and step-by-step recipes for extending the code (`skills/sanjaya-dev/references/`). The skill
+follows the open [Agent Skills](https://agentskills.io) format and is linked into `.claude/skills/` (Claude
+Code, Copilot) and `.agents/skills/` (Codex, Copilot); `CLAUDE.md` imports `AGENTS.md`.
+
+Humans: same rules. Keep `uv run ruff check src tests && uv run pytest` green, add focused tests, and update
+this README, `sanjaya.example.toml` and the skill when commands, config keys or behaviour change
+(`tests/test_agent_docs.py` fails if the docs mention something that no longer exists).
