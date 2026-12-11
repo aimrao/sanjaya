@@ -215,4 +215,5 @@ def test_cli_commands_and_flags_in_docs_exist():
 
 @pytest.mark.parametrize("doc", DOCS, ids=lambda p: p.name)
 def test_docs_are_not_tied_to_old_names(doc):
-    assert not re.search(r"sakuga|kuleshov", _text(doc), re.I)
+    old_names = ("saku" + "ga", "kule" + "shov")  # split so the repo never contains them verbatim
+    assert not re.search("|".join(old_names), _text(doc), re.I)
