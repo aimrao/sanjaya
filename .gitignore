@@ -1,0 +1,24 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+# Never commit user media, models, workdirs, or large binaries
+/work/
+/sakuga-work/
+*.gguf
+*.ckpt
+*.mov
+*.MOV
+*.mp4
+*.heic
+*.HEIC
+*.dng
+*.DNG
+*.cube
+*.osm.pbf
+sakuga.toml
+!sakuga.example.toml

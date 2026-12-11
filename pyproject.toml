@@ -1,0 +1,80 @@
+[project]
+name = "sakuga"
+version = "0.1.0"
+description = "Local-first trip media organizer and beat-synced Instagram reel maker driven by a local llama.cpp server"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+dependencies = [
+    "typer>=0.15",
+    "rich>=13.9",
+    "pydantic>=2.9",
+    "httpx>=0.28",
+    "numpy>=2.1",
+    "scipy>=1.14",
+    "pillow>=11.0",
+    "pillow-heif>=0.21",
+    "imagehash>=4.3",
+    "opencv-python-headless>=4.10",
+    "scenedetect>=0.6.5",
+    "timezonefinder>=6.5",
+    "opentimelineio>=0.17",
+    # Music analysis runs on the CPU. Torch comes from the PyTorch CPU index on Linux
+    # (see [tool.uv.sources]); never CUDA/ROCm builds. All GPU ML goes through llama-server.
+    "torch>=2.4",
+    "torchaudio>=2.4",
+    "beat-this>=1.0",
+    "soxr>=0.5",
+    "einops>=0.8",
+    "rotary-embedding-torch>=0.8",
+]
+
+[project.optional-dependencies]
+# Optional CLAP music-library ranking (CPU).
+clap = ["transformers>=4.45"]
+# Optional LibRaw decoding of ProRAW DNG (otherwise the embedded preview is used).
+raw = ["rawpy>=0.23"]
+
+[project.scripts]
+sakuga = "sakuga.cli:app"
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sakuga"]
+
+[tool.uv]
+# scenedetect depends on the GUI build of OpenCV; we only need the headless wheel.
+override-dependencies = ["opencv-python ; sys_platform == 'never'"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchaudio = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501", "RUF001", "RUF002", "RUF003", "B008", "SIM108", "RUF012", "RUF005", "RUF046", "SIM103", "RUF100", "SIM300"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "slow: end-to-end tests that render video",
+    "network: tests that need network access (model checkpoints)",
+    "gpu: tests that need the Fedora AMD GPU (VAAPI / Vulkan)",
+]
