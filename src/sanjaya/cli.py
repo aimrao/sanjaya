@@ -279,6 +279,7 @@ def reel_plan(count: Count = None, theme: Theme = None, music: Music = None,
               duration: Annotated[float | None, typer.Option()] = None,
               fps: Annotated[int | None, typer.Option(help="30 (default) or 60")] = None,
               llm: Annotated[bool, typer.Option("--llm/--no-llm")] = True):
+    """Concepts, music windows, beat grids, shortlists and edit plans (no reuse across reels)."""
     from .reel import plan_reels
 
     _apply_reel_opts(fps, duration)
@@ -292,6 +293,7 @@ def reel_render(target: Annotated[str | None, typer.Argument(help="reel or run d
                 encoder: Annotated[str | None, typer.Option(help="libx264 | vaapi (fast preview)")] = None,
                 unload: Annotated[bool | None, typer.Option("--unload/--no-unload")] = None,
                 keep_work: Annotated[bool, typer.Option()] = False):
+    """Render reel.mp4, reel_nomusic.mp4 and cover.jpg, then run QC."""
     from .reel import render_reel
 
     for d in _reel_dirs(target):
@@ -301,6 +303,7 @@ def reel_render(target: Annotated[str | None, typer.Argument(help="reel or run d
 
 @reel_app.command("critique")
 def reel_critique(target: Annotated[str | None, typer.Argument()] = None):
+    """Vision critique of rendered reels by the director model."""
     from .reel import critique_reel
 
     for d in _reel_dirs(target):
