@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -184,7 +185,8 @@ def prepare_music(tl: Timeline, cfg: Config, out: Path) -> dict:
     fades = (f"afade=t=in:st=0:d={rc.fade_in_s:.3f},"
              f"afade=t=out:st={max(0.0, dur - rc.fade_out_s):.3f}:d={rc.fade_out_s:.3f}")
     base = ["ffmpeg", "-nostdin", "-v", "info", "-y", "-ss", f"{m.start_s:.6f}", "-t", f"{dur + 0.5:.6f}", "-i", m.path]
-    target = f"I={rc.loudness_lufs}:TP={rc.true_peak_db}:LRA=11"
+    # 0.5 dB of extra true-peak headroom: AAC encoding adds inter-sample overs.
+    target = f"I={rc.loudness_lufs}:TP={rc.true_peak_db - 0.5}:LRA=11"
     res = run([*base, "-af", f"apad,atrim=0:{dur:.6f},{fades},loudnorm={target}:print_format=json", "-f", "null", "-"])
     txt = res.stderr.decode(errors="replace")
     meas = json.loads(txt[txt.rfind("{"): txt.rfind("}") + 1])
@@ -308,8 +310,7 @@ def render_timeline(tl: Timeline, reel_dir: Path, cfg: Config, *, encoder: str |
     boxes += [{**b, "first": -1, "last": -1, "cover": True}
               for b in make_cover(segs, tl, hero_slot, tl.hook_text or tl.title, cfg, cover)]
     if not keep_work:
-        for p in work.glob("seg_*.nut"):
-            p.unlink(missing_ok=True)
+        shutil.rmtree(work, ignore_errors=True)
     return RenderResult(reel=reel, nomusic=nomusic, cover=cover, master=master, text_boxes=boxes, encoder=encoder)
 
 

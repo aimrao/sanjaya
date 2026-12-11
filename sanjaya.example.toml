@@ -1,0 +1,70 @@
+# sanjaya global config example -> copy to ~/.config/sanjaya/config.toml
+# Settings here apply to every collection; a collection's own sanjaya.toml (created by
+# `sanjaya init <name>`) overrides them. Nothing is specific to one destination.
+
+[llm]
+base_url = "http://127.0.0.1:8081/v1"   # llama-server router started by `ai-start`
+api_key = "local-ai"
+timeout_s = 600
+max_retries = 3
+unload_before_render = true             # free VRAM (POST /models/unload) before Vulkan/VAAPI rendering
+director_vision = true                  # send candidate thumbnail sheets to the director when planning
+
+[llm.tagger]                            # bulk vision tagging, fully in VRAM, 4 router slots
+model = "Qwen3.5-9B-UD-Q4_K_XL"
+concurrency = 4
+max_image_px = 1024
+
+[llm.director]                          # planning, naming, critique, captions (vision via mmproj)
+model = "Qwen3.6-35B-A3B-Q4_K_M"
+concurrency = 1
+thinking = true
+max_image_px = 1536
+
+[analyze]
+workers = 8                             # 5800X3D: 8 cores / 16 threads
+hwaccel = "vaapi"                       # faster proxy decoding on the RX 9070 XT (optional)
+
+[color]
+tonemap = "auto"                        # libplacebo (Vulkan) > zscale > approximate fallback
+# Apple's official Apple Log -> Rec.709 LUT (download it yourself, see README):
+# apple_log_lut = "~/LUTs/AppleLogToRec709-v1.0.cube"
+# apple_log2_lut = "~/LUTs/AppleLog2ToRec709.cube"
+# look_lut = "~/LUTs/my-look.cube"      # optional global creative look
+# [[color.overrides]]                   # per camera / folder input transform
+# path_glob = "*/Blackmagic/*"
+# input = "apple_log"
+
+[fonts]
+default = "Noto Sans"
+weight = "Bold"
+# by_script.cjk_ja = "Noto Sans CJK JP"  # fontconfig family names or font file paths
+# cjk_language = "ja"                     # regional CJK glyphs for Han-only text
+
+[reel]
+fps = 30                                # 60 also supported
+duration_s = 20
+count = 3
+encoder = "libx264"                     # or "vaapi" for fast previews
+crf = 17
+preset = "slow"
+loudness_lufs = -14
+true_peak_db = -1
+cut_offset_ms = 0                       # shift every cut relative to the beat
+ig_start_quantum_s = 1.0                # Instagram audio start lands on a whole second
+
+[music]
+beat_backend = "auto"                   # Beat This (CPU) with a DSP fallback
+beat_checkpoint = "final0"
+# library = "~/Music/reel-tracks"       # tracks you own/licensed; ranked per concept with CLAP (--extra clap)
+
+[places]
+auto_download = true                    # public GeoNames dumps per detected country (country code only)
+# countries = ["JP"]                    # override auto-detection
+# cities500 = true
+# osm_pbfs = ["~/Downloads/japan-latest.osm.pbf"]
+
+[resolve]
+formats = ["otio", "fcpxml"]
+transcode = "none"                      # "dnxhr" or "prores" for free Resolve on Linux
+# path_map = { "/run/media/me/Data" = "D:/" }   # extra Windows variant of the timeline
